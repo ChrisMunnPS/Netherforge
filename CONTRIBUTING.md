@@ -38,7 +38,7 @@ Create a topic branch from `main`, for example `fix/flipper-capture` or `feat/va
 | `npm test`              | Vitest unit suite (Node environment)                           |
 | `npm run test:watch`    | Vitest watch mode                                              |
 | `npm run test:coverage` | v8 coverage report (`text` + HTML in `coverage/`)              |
-| `npm run build`         | Type-check + production build into `dist/`                     |
+| `npm run build`         | Type-check + single-file production build to `dist/index.html` |
 | `npm run smoke`         | Browser smoke test against `dist/` (run `npm run build` first) |
 | `npm run verify`        | `typecheck` → `lint` → `test` → `build`                        |
 
@@ -69,7 +69,7 @@ npm audit
 - Never use `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write`, `eval` or string-built HTML. Build elements with the helpers in `src/ui/dom.ts` and write dynamic text with `textContent`.
 - Treat `localStorage` as hostile input. Any new or changed stored field needs type checking, bounds/finite checks and unknown-field stripping in the relevant sanitizer (`sanitizeSettings`, `validateHighScores`, `sanitizeSavedRun`), with tests for corrupted and prototype-pollution payloads.
 - New settings must also update defaults, `cloneSettings`/`sanitizeSettings`, the settings UI, persistence and the README/ARCHITECTURE descriptions. Never weaken the CSP in `index.html` without reviewing [SECURITY.md](SECURITY.md).
-- Keep all audio, art and assets local and procedurally generated. No network requests at runtime.
+- Keep all audio, art and assets local and procedurally generated. No network requests at runtime. The production build is a single self-contained `dist/index.html` produced by `singleFileBuild()` in `vite.config.ts`; if you add an emitted asset, teach the plugin to inline it (the build fails rather than silently leaving files behind).
 
 ### Gameplay and physics
 

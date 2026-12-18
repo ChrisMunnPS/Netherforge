@@ -8,7 +8,7 @@ Everything is original and self-contained: the art is drawn procedurally on a 2D
 - **Platform:** modern desktop browsers (keyboard or standard-mapped controller); responsive cabinet layout scales down to phones for menu/HUD use
 - **Stack:** TypeScript, HTML5 Canvas 2D, Web Audio, DOM overlays, Vite
 - **Runtime dependencies:** none
-- **Version:** 1.0.0
+- **Version:** 1.0.1
 
 ## Features
 
@@ -32,11 +32,11 @@ Requires **Node.js 22.12 or newer** (developed on Node 26, npm 11).
 ```bash
 npm ci
 npm run dev       # Vite dev server at http://localhost:5173
-npm run build     # type-check + production build into dist/
+npm run build     # type-check + production build into dist/index.html
 npm run preview   # serve dist/ at http://localhost:4173
 ```
 
-`dist/` is a static site with relative asset paths (`base: './'`) and can be hosted from any subdirectory on any static host.
+**Play the built game:** after `npm run build`, `dist/index.html` is one self-contained file - all JavaScript and CSS are inlined, so you can **double-click it to open directly from disk** (`file://`), run `npm run preview`, or upload that single file to any static host or subdirectory. Opening the repository-root `index.html` directly from disk is not supported; use `npm run dev` for the source entry (the page shows a help message if opened incorrectly).
 
 ## Controls
 
@@ -74,20 +74,20 @@ Full rules, target values, timing windows and design rationale are in [GAME_DESI
 
 ## Scripts
 
-| Command                 | What it does                                                  |
-| ----------------------- | ------------------------------------------------------------- |
-| `npm run dev`           | Vite development server with HMR                              |
-| `npm run build`         | `tsc --noEmit` then Vite production build to `dist/`          |
-| `npm run preview`       | Serve `dist/` locally                                         |
-| `npm run typecheck`     | Strict TypeScript check only                                  |
-| `npm run lint`          | ESLint over source, tests, configs and scripts                |
-| `npm run format`        | Prettier write                                                |
-| `npm run format:check`  | Prettier check                                                |
-| `npm test`              | Vitest unit suite (153 tests in 7 files)                      |
-| `npm run test:watch`    | Vitest watch mode                                             |
-| `npm run test:coverage` | Unit coverage report (text + HTML in `coverage/`)             |
-| `npm run smoke`         | Build-dependent browser smoke test (see below)                |
-| `npm run verify`        | Type-check, lint, unit tests and production build in sequence |
+| Command                 | What it does                                                               |
+| ----------------------- | -------------------------------------------------------------------------- |
+| `npm run dev`           | Vite development server with HMR                                           |
+| `npm run build`         | `tsc --noEmit` then single-file Vite production build to `dist/index.html` |
+| `npm run preview`       | Serve `dist/` locally                                                      |
+| `npm run typecheck`     | Strict TypeScript check only                                               |
+| `npm run lint`          | ESLint over source, tests, configs and scripts                             |
+| `npm run format`        | Prettier write                                                             |
+| `npm run format:check`  | Prettier check                                                             |
+| `npm test`              | Vitest unit suite (153 tests in 7 files)                                   |
+| `npm run test:watch`    | Vitest watch mode                                                          |
+| `npm run test:coverage` | Unit coverage report (text + HTML in `coverage/`)                          |
+| `npm run smoke`         | Build-dependent browser smoke test (see below)                             |
+| `npm run verify`        | Type-check, lint, unit tests and production build in sequence              |
 
 ### Browser smoke test
 
@@ -110,8 +110,10 @@ By default the script starts its own Vite preview server on a free port starting
 8. Remapped launch scoring, tilt-losses through all balls and **Game Over**.
 9. Saved-run clearing, qualifying-score initials flow, high-score persistence and the High Scores page.
 10. A 390 × 844 mobile viewport check for menu, game, pause and settings layout.
+11. A menu layout matrix at 1440×900, 1280×720, 1240×1200, 1000×700, 820×1180 and 390×844: no page or rail overflow, no clipped menu content, a fitting logo and a usable canvas.
+12. Opening `dist/index.html` directly over `file://` and playing a launch without any server, including a non-blank playfield check, persistence and zero errors.
 
-Every page is watched for `console.error`, uncaught page errors, failed requests and HTTP errors. The local release run passes **14/14 steps**.
+Every page is watched for `console.error`, uncaught page errors, failed requests and HTTP errors. The local release run passes **16/16 steps**.
 
 Environment options:
 
@@ -128,7 +130,7 @@ If no browser is found automatically, set `NF_BROWSER` to your Edge or Chrome ex
 
 ```text
 netherforge-pinball/
-├─ index.html                 CSP, metadata, favicon, mount point
+├─ index.html                 CSP, metadata, favicon, loading fallback, dev mount point
 ├─ src/
 │  ├─ main.ts                 boot + error fallback
 │  ├─ style.css               cabinet, overlays, HUD, responsive and a11y styles
@@ -143,7 +145,7 @@ netherforge-pinball/
 │  └─ ui/                     DOM UI screens, HUD, safe DOM helpers
 ├─ tests/                     7 Vitest suites (153 tests)
 ├─ scripts/smoke.mjs          browser smoke test
-└─ dist/                      production build output (generated, git-ignored)
+└─ dist/                      single-file production build output (generated, git-ignored)
 ```
 
 Detailed module responsibilities and data flow are in [ARCHITECTURE.md](ARCHITECTURE.md).
@@ -158,7 +160,7 @@ npm audit            # 0 vulnerabilities at release
 
 - **Unit suites:** `core` (math, fixed-step clock, spline sampling), `settings` (defaults, clamping, corrupted storage, prototype-pollution payloads), `highscores` (name sanitising, validation, ranking, persistence), `scoring` (combo, multiplier, bonus bank, cash-out), `physics` (tunnelling, collisions, flippers, rotors, events), `input` (keyboard edges, trigger curves, deadzones, remapping, capture regressions, hot-plug, controller names), `session` (launch/skill shot, cache, banks, multiball, bonus, boss, cycles, tilt, ball save, save/continue, sanitisation, determinism and a two-minute seeded autoplay soak).
 - **Unit coverage highlights:** pure rules and simulation are well covered (`Scoring` 100%, `highScores` 100%, `TableRuntime` 98%, `Flipper` 95.7%, `World` 91.8%, `GameSession` 86.8% statements; 89.4% for `src/game`). Rendering, DOM UI and live audio are exercised by the browser smoke test rather than unit tests, so the headline all-`src` coverage figure is intentionally lower (about 29% statements at release).
-- **Smoke suite:** the 14-step production-build browser test described above, including a zero-error console/page/request assertion.
+- **Smoke suite:** the 16-step production-build browser test described above, including layout checks across six viewport sizes, a direct `file://` standalone launch and a zero-error console/page/request assertion.
 
 ## Browser support
 
@@ -170,14 +172,14 @@ npm audit            # 0 vulnerabilities at release
 ## Deployment
 
 1. `npm ci && npm run build`.
-2. Upload the contents of `dist/` to any static host.
-3. Serve over HTTPS and send the recommended security headers from [SECURITY.md](SECURITY.md). In particular, `frame-ancestors` cannot be enforced from the meta tag and should be added to the HTTP `Content-Security-Policy` header on the host.
+2. Upload the single `dist/index.html` file to any static host or subdirectory; it also runs directly from disk.
+3. Serve over HTTPS and send the recommended security headers from [SECURITY.md](SECURITY.md). In particular, `frame-ancestors` cannot be enforced from the meta tag and should be added to the HTTP `Content-Security-Policy` header on the host. If you send a full CSP header, include the build's script hash (or send only `frame-ancestors` and let the meta tag enforce the rest).
 
 All data is local to the browser profile; there is no backend, account system, telemetry or external request at runtime.
 
 ## Roadmap
 
-**Shipped in 1.0.0:** the full NETHERFORGE table, The Null Vault bonus stage, The Hollow Star boss and cycle scaling, Forge Multiball, skill shot and hidden cache, combo/multiplier and end-of-ball bank scoring, ball save and tilt, keyboard and controller play with remapping and a live pad monitor, procedural art and audio, accessibility options, persistence, leaderboard, tests and documentation.
+**Shipped in 1.0.x:** the full NETHERFORGE table, The Null Vault bonus stage, The Hollow Star boss and cycle scaling, Forge Multiball, skill shot and hidden cache, combo/multiplier and end-of-ball bank scoring, ball save and tilt, keyboard and controller play with remapping and a live pad monitor, procedural art and audio, accessibility options, persistence, leaderboard, tests and documentation. Version 1.0.1 adds a standalone single-file build (playable straight from disk) and fixes mid-size and compact layout issues.
 
 **Planned / under consideration after 1.0.0** (not commitments and not in the current build):
 
@@ -195,7 +197,7 @@ See [GAME_DESIGN.md §13](GAME_DESIGN.md#13-future-direction-post-100) for detai
 - [ARCHITECTURE.md](ARCHITECTURE.md) — modules, simulation loop, events, rendering, persistence, audio and tests
 - [SECURITY.md](SECURITY.md) — threat model, CSP, input/storage validation and reporting
 - [CONTRIBUTING.md](CONTRIBUTING.md) — setup, standards, tests, commit conventions and review checklist
-- [CHANGELOG.md](CHANGELOG.md) — release history and 1.0.0 notes
+- [CHANGELOG.md](CHANGELOG.md) - release history and notes
 - [LICENSE](LICENSE) — MIT License
 
 ## Credits and licence

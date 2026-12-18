@@ -48,18 +48,20 @@ You can expect an acknowledgement within a few days, an assessment of severity a
 
 ### Content Security Policy
 
-`index.html` ships this policy as a `<meta http-equiv="Content-Security-Policy">` so it travels with the static files:
+`index.html` ships this policy as a `<meta http-equiv="Content-Security-Policy">` so it travels with the static files. In the production build, `vite.config.ts` adds a per-build SHA-256 hash of the inlined module script:
 
 ```text
-default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:;
+default-src 'self'; script-src 'self' 'sha256-<build hash>'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:;
 media-src 'none'; font-src 'self'; connect-src 'self' ws: wss:; object-src 'none'; base-uri 'self'; form-action 'self'
 ```
 
+The development `index.html` uses `script-src 'self'` without a hash and loads `/src/main.ts` as an external same-origin module.
+
 Why each choice exists:
 
-- `default-src 'self'` — everything must come from the same origin unless a narrower rule allows more.
-- `script-src 'self'` — only bundled same-origin modules; no inline scripts, `eval`, event-handler attributes or third-party scripts.
-- `style-src 'self' 'unsafe-inline'` — the stylesheet itself is same-origin; inline style is permitted for dynamic DOM sizing/positioning and the `<noscript>` fallback. No user-supplied HTML reaches style parsing. This is the main concession in the policy and can be tightened further if those inline style writes are replaced with CSS custom properties or classes.
+- `default-src 'self'` - everything must come from the same origin unless a narrower rule allows more.
+- `script-src 'self' 'sha256-…'` - only the bundled module script is allowed; the production bundle is inline and matched by its exact content hash (computed by `singleFileBuild()`), while dev loads the external source module. No `'unsafe-inline'`, `'unsafe-eval'`, event-handler attributes or third-party scripts are permitted.
+- `style-src 'self' 'unsafe-inline'` - the production build inlines its one compiled stylesheet and a few static fallback rules; inline style is also used for dynamic DOM sizing/positioning and the `<noscript>` fallback. No user-supplied HTML reaches style parsing. This is the main concession in the policy and can be tightened further if CSS is externalised again and dynamic style writes are replaced with CSS custom properties or classes.
 - `img-src 'self' data: blob:` — covers the data-URI favicon and canvas-generated blob/data needs; the game loads no remote images.
 - `media-src 'none'` — there are no `<audio>`/`<video>` elements; audio is synthesised with Web Audio.
 - `font-src 'self'` — no third-party or data-URI fonts are required.
@@ -73,7 +75,7 @@ Why each choice exists:
 - `src/ui/dom.ts` builds elements with `document.createElement`, `textContent` and `setAttribute`. There is no `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write`, `eval`, `new Function` or `srcdoc` in application code.
 - Player-entered initials pass through `sanitizeName` (strip control characters and `< > & " '`, collapse whitespace, uppercase, 12-character limit, fallback `SEEKER`) and are displayed only via `textContent`. This is defence in depth; the DOM sink is safe even without it.
 - Bootstrap failure in `src/main.ts` writes a fixed plain-text message with `textContent`.
-- `index.html` loads only `/src/main.ts` as a module script; the favicon is an inline data-URI SVG with no script content.
+- The source `index.html` loads only `/src/main.ts` as an external same-origin module script. The production `dist/index.html` contains one inline module script (the Vite bundle) and one inline stylesheet, both generated at build time, with the script authorised by its SHA-256 CSP hash. The favicon is an inline data-URI SVG with no script content. The static `#app` loading fallback is plain HTML, cleared by the UI shell on boot and visible only if scripts are blocked.
 
 ### Storage and data validation
 
@@ -95,9 +97,9 @@ Why each choice exists:
 
 - **Runtime dependencies: none.** Everything shipped to the browser is first-party source compiled by Vite.
 - **Dev dependencies only:** TypeScript, Vite, Vitest + v8 coverage, ESLint + typescript-eslint, Prettier, `playwright-core`, `@types/node`. They are not part of `dist/`.
-- `package-lock.json` is committed so installs are reproducible (`npm ci`). `npm audit` reported zero known vulnerabilities at the 1.0.0 release; re-run it on every dependency update.
+- `package-lock.json` is committed so installs are reproducible (`npm ci`). `npm audit` reported zero known vulnerabilities at the 1.0.0 and 1.0.1 releases; re-run it on every dependency update.
 - The smoke test uses the locally installed Edge/Chrome through `playwright-core`; no browser binaries or remote content are downloaded at test time.
-- Build output is static: `dist/index.html`, one CSS file and one JS bundle with content hashes, no source maps in production (`sourcemap: false`), no `.env` files or secrets.
+- Build output is static and self-contained: a single `dist/index.html` with the JS entry and CSS inlined and a CSP script hash added by `singleFileBuild()` in `vite.config.ts`; no `assets/` directory, no source maps in production (`sourcemap: false`), no `.env` files or secrets. The plugin fails the build if extra assets or unexpected tags would be left behind, and it escapes any `</script` sequence in the JS before inlining.
 
 ### Privacy
 
@@ -107,10 +109,10 @@ Why each choice exists:
 
 ## Recommended production headers
 
-Serve `dist/` over HTTPS and send at least the following headers. `frame-ancestors` and `sandbox` only work as headers, not from the meta tag, so the server header should carry the full policy.
+Serve `dist/index.html` over HTTPS and send the headers below. Because the production bundle is inline, any HTTP `Content-Security-Policy` header is intersected with the meta policy. If the host cannot inject the build's per-build hash, send only `Content-Security-Policy: frame-ancestors 'none'` as the header and let the meta tag enforce the rest; otherwise copy the `'sha256-…'` value from the built `dist/index.html` into the header. **A header containing only `script-src 'self'` would block the inline script and must not be used with this build.** `frame-ancestors` and `sandbox` only work as headers.
 
 ```http
-Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'none'; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-BUILD_HASH'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'none'; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
 X-Content-Type-Options: nosniff
 Referrer-Policy: no-referrer
 Permissions-Policy: accelerometer=(), camera=(), display-capture=(), geolocation=(), gyroscope=(), microphone=(), midi=(), payment=(), usb=()
@@ -122,14 +124,14 @@ Strict-Transport-Security: max-age=31536000; includeSubDomains
 Notes:
 
 - Drop `X-Frame-Options` only if you prefer `frame-ancestors` alone; keeping both is harmless for current browsers.
-- If you leave the meta tag in place as well, the browser enforces the intersection of the two policies. Making `connect-src 'self'` stricter on the server is compatible with production because there are no runtime WebSocket/fetch calls.
-- Cache hashed assets under `/assets/` with a long `max-age` and immutable policy; serve `index.html` with `no-cache` or a short max-age so updates are picked up.
+- If you leave the meta tag in place as well, the browser enforces the intersection of the two policies. Making `connect-src 'self'` stricter on the server is compatible with production because there are no runtime WebSocket/fetch calls. Keep any `script-src` in the header at least as permissive as the meta hash, or omit `script-src` by sending only `frame-ancestors 'none'` in the header.
+- Serve the single `dist/index.html` with `no-cache` or a short max-age so updates are picked up; there are no separate hashed assets to cache. Enabling gzip or Brotli is worthwhile: the file is about 208 kB raw and about 61 kB gzipped.
 - Do not add `unsafe-eval` or weaken `script-src` to make tooling work on production; keep tooling on the local dev server.
 
 ## Security testing and verification
 
 - **Unit tests** (`npm test`) cover corrupted/oversized/poisoned storage, prototype-pollution payloads, clamping, name sanitisation, leaderboard validation and saved-run validation alongside gameplay rules.
-- **Browser smoke test** (`npm run build && npm run smoke`) loads the real production bundle and fails on any `console.error`, uncaught page error, failed request or HTTP error response, while exercising settings, remapping, persistence, game over and high scores.
+- **Browser smoke test** (`npm run build && npm run smoke`) loads the real production bundle over both `http://` and `file://` and fails on any `console.error`, uncaught page error, failed request or HTTP error response, while exercising settings, remapping, persistence, game over, high scores and responsive layout.
 - **Static checks** (`npm run verify`) run strict TypeScript, ESLint (including `eqeqeq`, no unused symbols) and the full build.
 - **Dependency check:** `npm audit` at release and after every dependency change.
 - **Manual grep** before release for `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write`, `eval`, `new Function`, external URLs and network APIs, reviewing any match in application code.

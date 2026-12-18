@@ -8,6 +8,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 Nothing yet.
 
+## 1.0.1 - 2026-12-18
+
+### Fixed
+
+- **Blank screen when opening the built game from disk.** `dist/index.html` is now a single self-contained file with the JS entry and CSS inlined, so double-clicking it works over `file://` instead of failing with CORS errors on external module scripts and stylesheets. The CSP meta tag receives a per-build SHA-256 hash for the inline module script, so scripts still do not need `'unsafe-inline'`.
+- **Helpful source-entry fallback.** Opening the repository-root `index.html` without the dev server now shows an explanatory loading/help panel instead of a blank page; the panel is cleared automatically when the game boots.
+- **Mid-size and compact layout fixes.** Full HUD rails no longer overflow horizontally (seen around 1280×720 and at 1240 px widths), bank rows stack their status text cleanly, the NETHERFORGE wordmark always fits inside the menu card on compact playfields, and short 600×600 windows fit without vertical page scrolling.
+- **Regression coverage.** The browser smoke suite grows from 14 to 16 steps with a six-viewport menu layout matrix and a direct `file://` standalone launch, playfield pixel check and persistence check.
+
+### Changed
+
+- Production output is one `dist/index.html` (about 208 kB, ~61 kB gzipped) instead of `index.html` plus hashed files under `assets/`.
+- README, ARCHITECTURE, CONTRIBUTING and SECURITY document the single-file build and how to deploy CSP headers with its per-build script hash.
+
 ## 1.0.0 - 2026-12-18
 
 First complete release.
