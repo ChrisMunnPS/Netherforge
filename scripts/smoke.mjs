@@ -1,4 +1,6 @@
 import { existsSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { chromium } from 'playwright-core';
 import { preview } from 'vite';
 
@@ -525,6 +527,132 @@ try {
   );
 
   await mobileContext.close();
+
+  // ------------------------------------------------------------ layout matrix
+  await step('menu layout fits rails, logo and viewport at key sizes', async () => {
+    const sizes = [
+      [1440, 900],
+      [1280, 720],
+      [1240, 1200],
+      [1000, 700],
+      [820, 1180],
+      [390, 844],
+    ];
+    for (const [width, height] of sizes) {
+      const layoutContext = await browser.newContext({ viewport: { width, height } });
+      const layoutPage = await layoutContext.newPage();
+      const layoutIssues = monitor(layoutPage, `layout ${width}x${height}`);
+      await layoutPage.goto(baseUrl, { waitUntil: 'load' });
+      await waitForOverlay(layoutPage, 'overlay-menu');
+      await layoutPage.waitForTimeout(200);
+      const metrics = await layoutPage.evaluate(() => {
+        const visible = (el) => {
+          if (!el) return false;
+          const cs = getComputedStyle(el);
+          const r = el.getBoundingClientRect();
+          return cs.display !== 'none' && cs.visibility !== 'hidden' && r.width > 0 && r.height > 0;
+        };
+        const stage = document.querySelector('.stage');
+        const stageRect = stage?.getBoundingClientRect();
+        const card = document.querySelector('.overlay-menu .overlay-card');
+        const logo = document.querySelector('.overlay-menu .logo');
+        const range = document.createRange();
+        if (logo) range.selectNodeContents(logo);
+        const cardStyle = card ? getComputedStyle(card) : null;
+        const contentWidth =
+          card && cardStyle
+            ? card.clientWidth -
+              parseFloat(cardStyle.paddingLeft) -
+              parseFloat(cardStyle.paddingRight)
+            : 0;
+        const rails = [...document.querySelectorAll('.rail')].filter(visible).map((rail) => ({
+          name: rail.className,
+          overflowX: rail.scrollWidth - rail.clientWidth,
+        }));
+        const clipped =
+          card && stageRect
+            ? [...card.querySelectorAll('*')].filter(visible).filter((el) => {
+                const r = el.getBoundingClientRect();
+                return r.left < stageRect.left - 0.5 || r.right > stageRect.right + 0.5;
+              }).length
+            : 0;
+        return {
+          overflowX: document.documentElement.scrollWidth - window.innerWidth,
+          rails,
+          clipped,
+          logoFits: logo ? range.getBoundingClientRect().width <= contentWidth + 0.5 : false,
+          canvasWidth: document.querySelector('#game-canvas')?.getBoundingClientRect().width ?? 0,
+        };
+      });
+      await layoutContext.close();
+      const badRail = metrics.rails.find((rail) => rail.overflowX > 1);
+      assert(
+        metrics.overflowX <= 1,
+        `${width}x${height}: page overflows horizontally by ${metrics.overflowX}px`,
+      );
+      assert(
+        !badRail,
+        `${width}x${height}: ${badRail?.name ?? 'rail'} overflows by ${badRail?.overflowX}px`,
+      );
+      assert(
+        metrics.clipped === 0,
+        `${width}x${height}: ${metrics.clipped} menu element(s) are clipped`,
+      );
+      assert(metrics.logoFits, `${width}x${height}: logo does not fit inside the menu card`);
+      assert(
+        metrics.canvasWidth >= 250,
+        `${width}x${height}: canvas is too narrow (${metrics.canvasWidth}px)`,
+      );
+      assert(layoutIssues.length === 0, layoutIssues.join(' | '));
+    }
+  });
+
+  // ---------------------------------------------------------- file:// launch
+  await step('standalone dist/index.html opens and plays directly from disk', async () => {
+    const fileUrl = pathToFileURL(resolve('dist/index.html')).href;
+    const fileContext = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+    const filePage = await fileContext.newPage();
+    const fileIssues = monitor(filePage, 'file');
+    await filePage.goto(fileUrl, { waitUntil: 'load' });
+    await waitForOverlay(filePage, 'overlay-menu');
+    const csp = await filePage.evaluate(
+      () =>
+        document
+          .querySelector('meta[http-equiv="Content-Security-Policy"]')
+          ?.getAttribute('content') ?? '',
+    );
+    assert(csp.includes("'sha256-"), 'single-file build is missing its CSP script hash');
+    await filePage.locator('.overlay-menu .btn-primary').first().click();
+    await waitForGame(filePage);
+    await filePage.keyboard.down('Space');
+    await filePage.waitForTimeout(650);
+    await filePage.keyboard.up('Space');
+    await filePage.waitForTimeout(1500);
+    const result = await filePage.evaluate(() => {
+      const canvas = document.querySelector('#game-canvas');
+      const ctx = canvas?.getContext('2d');
+      let lit = 0;
+      if (canvas && ctx) {
+        const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+        for (let i = 0; i < pixels.length; i += 4 * 97) {
+          if ((pixels[i] ?? 0) + (pixels[i + 1] ?? 0) + (pixels[i + 2] ?? 0) > 60) lit += 1;
+        }
+      }
+      const rawRun = localStorage.getItem('netherforge.savedrun.v1');
+      return {
+        overlayGone: document.querySelector('#screens .overlay') === null,
+        fallbackGone: document.querySelector('.boot-fallback') === null,
+        lit,
+        savedRun: rawRun !== null && rawRun !== 'null',
+      };
+    });
+    await fileContext.close();
+    assert(result.overlayGone, 'game did not start from file://');
+    assert(result.fallbackGone, 'loading fallback was not cleared');
+    assert(result.lit > 200, `playfield canvas looks blank (${result.lit} lit samples)`);
+    assert(result.savedRun, 'standalone build could not persist progress');
+    assert(fileIssues.length === 0, fileIssues.join(' | '));
+  });
 } catch (error) {
   failures += 1;
   console.error(
