@@ -653,6 +653,35 @@ try {
     assert(result.savedRun, 'standalone build could not persist progress');
     assert(fileIssues.length === 0, fileIssues.join(' | '));
   });
+
+  await step('repository-root index.html forwards to the built game over file://', async () => {
+    const rootFileUrl = pathToFileURL(resolve('index.html')).href;
+    const rootContext = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+    const rootPage = await rootContext.newPage();
+    const rootIssues = monitor(rootPage, 'root-file');
+    await rootPage.goto(rootFileUrl, { waitUntil: 'load' });
+    await rootPage.waitForFunction(
+      () => location.pathname.endsWith('/dist/index.html'),
+      undefined,
+      {
+        timeout: 5000,
+      },
+    );
+    await waitForOverlay(rootPage, 'overlay-menu');
+    const info = await rootPage.evaluate(() => ({
+      overlay: document.querySelector('.overlay')?.className ?? null,
+      fallback: document.querySelector('.boot-fallback') !== null,
+      csp:
+        document
+          .querySelector('meta[http-equiv="Content-Security-Policy"]')
+          ?.getAttribute('content') ?? '',
+    }));
+    await rootContext.close();
+    assert(info.overlay?.includes('overlay-menu'), 'root file:// entry did not reach the menu');
+    assert(!info.fallback, 'root file:// redirect left the loading fallback visible');
+    assert(info.csp.includes("'sha256-"), 'redirected page is missing the build CSP hash');
+    assert(rootIssues.length === 0, rootIssues.join(' | '));
+  });
 } catch (error) {
   failures += 1;
   console.error(

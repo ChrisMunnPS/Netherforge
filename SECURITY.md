@@ -55,12 +55,12 @@ default-src 'self'; script-src 'self' 'sha256-<build hash>'; style-src 'self' 'u
 media-src 'none'; font-src 'self'; connect-src 'self' ws: wss:; object-src 'none'; base-uri 'self'; form-action 'self'
 ```
 
-The development `index.html` uses `script-src 'self'` without a hash and loads `/src/main.ts` as an external same-origin module.
+The development `index.html` uses `script-src 'self' 'sha256-<redirect hash>'`: the extra hash authorises only the small static `dev-file-redirect` script that forwards `file://` visits to the built file, while `/src/main.ts` loads as an external same-origin module on the dev server.
 
 Why each choice exists:
 
 - `default-src 'self'` - everything must come from the same origin unless a narrower rule allows more.
-- `script-src 'self' 'sha256-…'` - only the bundled module script is allowed; the production bundle is inline and matched by its exact content hash (computed by `singleFileBuild()`), while dev loads the external source module. No `'unsafe-inline'`, `'unsafe-eval'`, event-handler attributes or third-party scripts are permitted.
+- `script-src 'self' 'sha256-…'` - only the bundled module script is allowed; the production bundle is inline and matched by its exact content hash (computed by `singleFileBuild()`), while dev loads the external source module. The source `index.html` additionally authorises its small static `dev-file-redirect` script with its own fixed hash; the build strips that script and hash from `dist/index.html` and fails if the source hash goes stale. No `'unsafe-inline'`, `'unsafe-eval'`, event-handler attributes or third-party scripts are permitted.
 - `style-src 'self' 'unsafe-inline'` - the production build inlines its one compiled stylesheet and a few static fallback rules; inline style is also used for dynamic DOM sizing/positioning and the `<noscript>` fallback. No user-supplied HTML reaches style parsing. This is the main concession in the policy and can be tightened further if CSS is externalised again and dynamic style writes are replaced with CSS custom properties or classes.
 - `img-src 'self' data: blob:` — covers the data-URI favicon and canvas-generated blob/data needs; the game loads no remote images.
 - `media-src 'none'` — there are no `<audio>`/`<video>` elements; audio is synthesised with Web Audio.
@@ -75,7 +75,7 @@ Why each choice exists:
 - `src/ui/dom.ts` builds elements with `document.createElement`, `textContent` and `setAttribute`. There is no `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write`, `eval`, `new Function` or `srcdoc` in application code.
 - Player-entered initials pass through `sanitizeName` (strip control characters and `< > & " '`, collapse whitespace, uppercase, 12-character limit, fallback `SEEKER`) and are displayed only via `textContent`. This is defence in depth; the DOM sink is safe even without it.
 - Bootstrap failure in `src/main.ts` writes a fixed plain-text message with `textContent`.
-- The source `index.html` loads only `/src/main.ts` as an external same-origin module script. The production `dist/index.html` contains one inline module script (the Vite bundle) and one inline stylesheet, both generated at build time, with the script authorised by its SHA-256 CSP hash. The favicon is an inline data-URI SVG with no script content. The static `#app` loading fallback is plain HTML, cleared by the UI shell on boot and visible only if scripts are blocked.
+- The source `index.html` loads `/src/main.ts` as an external same-origin module script, plus the tiny fixed `dev-file-redirect` inline script (hash-authorised) that only forwards `file://` visits to `./dist/index.html`. The production `dist/index.html` contains one inline module script (the Vite bundle) and one inline stylesheet, both generated at build time, with the script authorised by its SHA-256 CSP hash; the dev redirect script is stripped by the build. The favicon is an inline data-URI SVG with no script content. The static `#app` loading fallback is plain HTML, cleared by the UI shell on boot and visible only if scripts are blocked.
 
 ### Storage and data validation
 
@@ -97,7 +97,7 @@ Why each choice exists:
 
 - **Runtime dependencies: none.** Everything shipped to the browser is first-party source compiled by Vite.
 - **Dev dependencies only:** TypeScript, Vite, Vitest + v8 coverage, ESLint + typescript-eslint, Prettier, `playwright-core`, `@types/node`. They are not part of `dist/`.
-- `package-lock.json` is committed so installs are reproducible (`npm ci`). `npm audit` reported zero known vulnerabilities at the 1.0.0 and 1.0.1 releases; re-run it on every dependency update.
+- `package-lock.json` is committed so installs are reproducible (`npm ci`). `npm audit` reported zero known vulnerabilities at the 1.0.0, 1.0.1 and 1.0.2 releases; re-run it on every dependency update.
 - The smoke test uses the locally installed Edge/Chrome through `playwright-core`; no browser binaries or remote content are downloaded at test time.
 - Build output is static and self-contained: a single `dist/index.html` with the JS entry and CSS inlined and a CSP script hash added by `singleFileBuild()` in `vite.config.ts`; no `assets/` directory, no source maps in production (`sourcemap: false`), no `.env` files or secrets. The plugin fails the build if extra assets or unexpected tags would be left behind, and it escapes any `</script` sequence in the JS before inlining.
 
@@ -131,7 +131,7 @@ Notes:
 ## Security testing and verification
 
 - **Unit tests** (`npm test`) cover corrupted/oversized/poisoned storage, prototype-pollution payloads, clamping, name sanitisation, leaderboard validation and saved-run validation alongside gameplay rules.
-- **Browser smoke test** (`npm run build && npm run smoke`) loads the real production bundle over both `http://` and `file://` and fails on any `console.error`, uncaught page error, failed request or HTTP error response, while exercising settings, remapping, persistence, game over, high scores and responsive layout.
+- **Browser smoke test** (`npm run build && npm run smoke`) loads the real production bundle over both `http://` and `file://` (directly and through the repository-root `index.html` forwarder) and fails on any `console.error`, uncaught page error, failed request or HTTP error response, while exercising settings, remapping, persistence, game over, high scores and responsive layout.
 - **Static checks** (`npm run verify`) run strict TypeScript, ESLint (including `eqeqeq`, no unused symbols) and the full build.
 - **Dependency check:** `npm audit` at release and after every dependency change.
 - **Manual grep** before release for `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `document.write`, `eval`, `new Function`, external URLs and network APIs, reviewing any match in application code.

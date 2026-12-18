@@ -8,6 +8,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 Nothing yet.
 
+## 1.0.2 - 2026-12-18
+
+### Fixed
+
+- **Double-clicking the repository-root `index.html` now opens the game.** When the source entry is opened over `file://`, a tiny hash-authorised redirect script in its head forwards to `dist/index.html` before the dev module script is requested, so it no longer stops on the loading/help panel with a CORS error. This was the path used by the default browser in the original report; the fix was verified in Brave as well as Edge.
+- **Build hygiene.** `singleFileBuild()` now validates and strips the dev redirect script and its CSP hash from the production bundle (failing the build if the source hash goes stale), so `dist/index.html` never forwards anywhere even if copied or renamed, and keeps only the bundle's own script hash in its CSP.
+
+### Changed
+
+- Browser smoke suite extended from 16 to 17 steps with a repository-root `file://` forward test, including zero console/page/request errors during the redirect.
+- README, ARCHITECTURE and SECURITY updated for the root-entry redirect and its hash handling.
+
 ## 1.0.1 - 2026-12-18
 
 ### Fixed

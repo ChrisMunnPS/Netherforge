@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'none'; font-src 'self'; connect-src 'self' ws: wss:; object-src 'none'; base-uri 'self'; form-action 'self'"
+      content="default-src 'self'; script-src 'self' 'sha256-EcB/p0a8drC2DKs5ApKk38Zq2WHSbyxIu50cy30DomE='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'none'; font-src 'self'; connect-src 'self' ws: wss:; object-src 'none'; base-uri 'self'; form-action 'self'"
     />
     <meta name="color-scheme" content="dark" />
     <meta name="theme-color" content="#07040f" />
@@ -48,15 +48,21 @@
       rel="icon"
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2307040f'/%3E%3Cpath d='M32 8l6 14 15 2-11 10 3 15-13-7-13 7 3-15L11 24l15-2z' fill='%23ff9d4d'/%3E%3Ccircle cx='32' cy='32' r='6' fill='%2307040f'/%3E%3C/svg%3E"
     />
+    <script id="dev-file-redirect">
+      if (location.protocol === 'file:') {
+        location.replace('./dist/index.html');
+      }
+    </script>
   </head>
   <body>
     <div id="app">
       <div class="boot-fallback" role="status">
         <strong>NETHERFORGE is loading&hellip;</strong>
         <span>
-          If this message stays on screen, JavaScript or the module script was blocked. Run
-          <code>npm run dev</code> for the source entry, or open the built
-          <code>dist/index.html</code> directly after <code>npm run build</code>.
+          If this message stays on screen, JavaScript or the module script was blocked. For the
+          built game, run <code>npm run build</code> to create <code>dist/index.html</code> and open
+          it directly. For the source entry, run <code>npm run dev</code> and visit
+          <code>http://localhost:5173</code>.
         </span>
       </div>
     </div>

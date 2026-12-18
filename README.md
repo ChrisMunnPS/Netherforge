@@ -8,7 +8,7 @@ Everything is original and self-contained: the art is drawn procedurally on a 2D
 - **Platform:** modern desktop browsers (keyboard or standard-mapped controller); responsive cabinet layout scales down to phones for menu/HUD use
 - **Stack:** TypeScript, HTML5 Canvas 2D, Web Audio, DOM overlays, Vite
 - **Runtime dependencies:** none
-- **Version:** 1.0.1
+- **Version:** 1.0.2
 
 ## Features
 
@@ -36,7 +36,7 @@ npm run build     # type-check + production build into dist/index.html
 npm run preview   # serve dist/ at http://localhost:4173
 ```
 
-**Play the built game:** after `npm run build`, `dist/index.html` is one self-contained file - all JavaScript and CSS are inlined, so you can **double-click it to open directly from disk** (`file://`), run `npm run preview`, or upload that single file to any static host or subdirectory. Opening the repository-root `index.html` directly from disk is not supported; use `npm run dev` for the source entry (the page shows a help message if opened incorrectly).
+**Play the built game:** after `npm run build`, `dist/index.html` is one self-contained file - all JavaScript and CSS are inlined, so you can **double-click it to open directly from disk** (`file://`), run `npm run preview`, or upload that single file to any static host or subdirectory. Double-clicking the repository-root `index.html` also works after a build: when opened from disk it automatically forwards to `dist/index.html`. For source development use `npm run dev` (the page shows a help message if scripts cannot run).
 
 ## Controls
 
@@ -112,8 +112,9 @@ By default the script starts its own Vite preview server on a free port starting
 10. A 390 × 844 mobile viewport check for menu, game, pause and settings layout.
 11. A menu layout matrix at 1440×900, 1280×720, 1240×1200, 1000×700, 820×1180 and 390×844: no page or rail overflow, no clipped menu content, a fitting logo and a usable canvas.
 12. Opening `dist/index.html` directly over `file://` and playing a launch without any server, including a non-blank playfield check, persistence and zero errors.
+13. Opening the repository-root `index.html` over `file://`, verifying it forwards to `dist/index.html` and reaches the menu with zero errors.
 
-Every page is watched for `console.error`, uncaught page errors, failed requests and HTTP errors. The local release run passes **16/16 steps**.
+Every page is watched for `console.error`, uncaught page errors, failed requests and HTTP errors. The local release run passes **17/17 steps**.
 
 Environment options:
 
@@ -160,7 +161,7 @@ npm audit            # 0 vulnerabilities at release
 
 - **Unit suites:** `core` (math, fixed-step clock, spline sampling), `settings` (defaults, clamping, corrupted storage, prototype-pollution payloads), `highscores` (name sanitising, validation, ranking, persistence), `scoring` (combo, multiplier, bonus bank, cash-out), `physics` (tunnelling, collisions, flippers, rotors, events), `input` (keyboard edges, trigger curves, deadzones, remapping, capture regressions, hot-plug, controller names), `session` (launch/skill shot, cache, banks, multiball, bonus, boss, cycles, tilt, ball save, save/continue, sanitisation, determinism and a two-minute seeded autoplay soak).
 - **Unit coverage highlights:** pure rules and simulation are well covered (`Scoring` 100%, `highScores` 100%, `TableRuntime` 98%, `Flipper` 95.7%, `World` 91.8%, `GameSession` 86.8% statements; 89.4% for `src/game`). Rendering, DOM UI and live audio are exercised by the browser smoke test rather than unit tests, so the headline all-`src` coverage figure is intentionally lower (about 29% statements at release).
-- **Smoke suite:** the 16-step production-build browser test described above, including layout checks across six viewport sizes, a direct `file://` standalone launch and a zero-error console/page/request assertion.
+- **Smoke suite:** the 17-step production-build browser test described above, including layout checks across six viewport sizes, direct `file://` standalone and root-entry launches, and a zero-error console/page/request assertion.
 
 ## Browser support
 
@@ -179,7 +180,7 @@ All data is local to the browser profile; there is no backend, account system, t
 
 ## Roadmap
 
-**Shipped in 1.0.x:** the full NETHERFORGE table, The Null Vault bonus stage, The Hollow Star boss and cycle scaling, Forge Multiball, skill shot and hidden cache, combo/multiplier and end-of-ball bank scoring, ball save and tilt, keyboard and controller play with remapping and a live pad monitor, procedural art and audio, accessibility options, persistence, leaderboard, tests and documentation. Version 1.0.1 adds a standalone single-file build (playable straight from disk) and fixes mid-size and compact layout issues.
+**Shipped in 1.0.x:** the full NETHERFORGE table, The Null Vault bonus stage, The Hollow Star boss and cycle scaling, Forge Multiball, skill shot and hidden cache, combo/multiplier and end-of-ball bank scoring, ball save and tilt, keyboard and controller play with remapping and a live pad monitor, procedural art and audio, accessibility options, persistence, leaderboard, tests and documentation. Version 1.0.1 added a standalone single-file build (playable straight from disk) and fixed mid-size and compact layout issues; 1.0.2 makes the repository-root `index.html` forward to the built game when opened from disk.
 
 **Planned / under consideration after 1.0.0** (not commitments and not in the current build):
 

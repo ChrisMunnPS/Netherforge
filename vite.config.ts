@@ -64,6 +64,23 @@ function singleFileBuild(): Plugin {
         );
       }
 
+      // Strip the dev-only file:// redirect (and its CSP hash) so the built
+      // file never forwards anywhere, even if it is copied or renamed.
+      const redirectTag = /[ \t]*<script\s+id="dev-file-redirect"\s*>([\s\S]*?)<\/script>\r?\n?/;
+      const redirectMatch = redirectTag.exec(html);
+      const redirectSource = redirectMatch?.[1];
+      if (!redirectMatch || redirectSource === undefined) {
+        throw new Error('single-file build: could not find the dev file:// redirect script');
+      }
+      const redirectToken = `'sha256-${createHash('sha256').update(redirectSource).digest('base64')}'`;
+      if (!html.includes(` ${redirectToken}`)) {
+        throw new Error(
+          'single-file build: the CSP hash for the dev file:// redirect script in index.html is stale',
+        );
+      }
+      html = html.replace(` ${redirectToken}`, '');
+      html = html.replace(redirectMatch[0], '');
+
       const cspMarker = "script-src 'self'";
       if (!html.includes(cspMarker)) {
         throw new Error(`single-file build: expected ${cspMarker} in the CSP meta tag`);
