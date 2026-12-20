@@ -1,6 +1,6 @@
 # Game Design — NETHERFORGE: Rite of the Hollow Star
 
-This document is the working rulebook for version 1.1.1. All numbers below are the values used by the simulation (`src/game/GameSession.ts`, `src/game/Scoring.ts`, `src/game/tables/*`) unless marked otherwise.
+This document is the working rulebook for version 1.1.2. All numbers below are the values used by the simulation (`src/game/GameSession.ts`, `src/game/Scoring.ts`, `src/game/tables/*`) unless marked otherwise.
 
 ## 1. Fantasy and pitch
 
@@ -280,9 +280,9 @@ Scaling is absolute for the current cycle, not cumulative per event. Continuing 
 - **Null Vault outlanes (1.1.1):** both vault flippers pivot at y = 720, 16 units below the outlane funnel lips at y = 704. The earlier y = 700 pivots left a narrow pocket between funnel tip and bat base where slow balls settled while still touching the flipper (so the generic stuck-ball nudge skipped them). The lower pivot opens a 9.8-unit clearance for the ball to fall through, and the rest position still leaves a 24-unit centre drain gap. `tests/physics.test.ts` sweeps both outlanes and checks the lowered flipper can launch a resting ball; `tests/table.test.ts` pins the mirrored vault geometry.
 - **Imp economy:** 1,500 / 2,500 bounties roughly match a pair of bank targets and scale with the live combo/multiplier, but imps appear only while a ball is in play, cap at two loose at once and never physically obstruct the ball, so they add chase targets without making the table easier to stall or harder to drain.
 
-## 13. Future direction (post-1.1.1)
+## 13. Future direction (post-1.1.2)
 
-See the roadmap section in the README/CHANGELOG for what shipped. Candidate future work, not in 1.1.1:
+See the roadmap section in the README/CHANGELOG for what shipped. Candidate future work, not in 1.1.2:
 
 - Additional tables or a selectable Seeker loadout/table rule set.
 - Daily/local challenge seeds and score export/import.

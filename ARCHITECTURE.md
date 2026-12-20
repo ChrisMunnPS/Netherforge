@@ -19,7 +19,7 @@ NETHERFORGE is a static, client-only TypeScript application. There is no backend
 
 `index.html` contains the Content-Security-Policy meta tag, metadata, a data-URI favicon, a static loading/help fallback inside `#app`, a `<noscript>` message and `<script type="module" src="/src/main.ts">`. `src/main.ts` is the only boot entry: it constructs `GameApp` with `#app` and replaces the root with a plain-text error panel if boot fails. The UI shell calls `clear(root)` before mounting, so the loading fallback disappears on boot and stays visible only if scripts are blocked or the module fails to load.
 
-The head also contains a tiny classic `<script id="dev-file-redirect">`, authorised by its own SHA-256 hash in `script-src`. When the source `index.html` is opened directly from disk (`file://`), it runs before the module script is parsed and forwards to `./dist/index.html`, so double-clicking either the root `index.html` or the built file works after a build. On the dev server (HTTP) the script is a no-op.
+The head also contains a tiny classic `<script id="dev-file-redirect">`, authorised by its own SHA-256 hash in `script-src`. When the source `index.html` is opened directly from disk (`file://`), it runs before the module script is parsed and forwards to `./dist/index.html`, so double-clicking either the root `index.html` or the built file works after a build. On a hosted copy over HTTP it probes `./dist/index.html` and forwards when the built file is present, so deploying the whole repository (with `dist/`) also works; on the Vite dev server (`localhost`, `127.0.0.1`, `[::1]` or port 5173) it is a no-op so HMR keeps running.
 
 During `vite build`, `singleFileBuild()` in `vite.config.ts` validates and strips the dev redirect script and its CSP hash (failing the build if the hash in `index.html` is stale), replaces the hashed `<script>` and `<link rel="stylesheet">` tags with inline equivalents, adds the SHA-256 hash of the inline module script to `script-src` in the CSP meta tag, refuses to build if unexpected extra assets are emitted, and deletes `dist/assets/`. The result works over HTTP from any path and directly from disk, where browsers otherwise block external ES modules and stylesheets with CORS errors.
 
@@ -279,7 +279,7 @@ Vitest runs in Node with `include: ['tests/**/*.test.ts']`; the game modules und
 
 ## 12. Performance notes
 
-- Release build at 1.1.1: one self-contained `dist/index.html` of about **219 kB (≈64 kB gzipped)**, containing the **≈186 kB JS entry (≈56 kB gzipped)** and **≈31 kB CSS (≈7 kB gzipped)**; zero runtime dependencies or asset downloads.
+- Release build at 1.1.2: one self-contained `dist/index.html` of about **219 kB (≈64 kB gzipped)**, containing the **≈186 kB JS entry (≈56 kB gzipped)** and **≈31 kB CSS (≈7 kB gzipped)**; zero runtime dependencies or asset downloads.
 - Physics runs only while play is active and not hidden, at 240 Hz with a hard cap of 16 steps per 60 Hz-equivalent frame (worst-case catch-up). Typical 60 Hz frame executes 4 fixed steps.
 - Rendering caches both table backgrounds offscreen; only dynamic entities/effects are drawn per frame. Particle count is capped at 360; idle/menu rendering avoids simulation.
 - HUD/text updates and autosave are separated from physics; autosave writes at most twice per second. Canvas backing resolution is capped and adjustable via the quality setting, which is the main lever for low-end GPUs.

@@ -8,7 +8,7 @@ Everything is original and self-contained: the art is drawn procedurally on a 2D
 - **Platform:** modern desktop browsers (keyboard or standard-mapped controller); responsive cabinet layout scales down to phones for menu/HUD use
 - **Stack:** TypeScript, HTML5 Canvas 2D, Web Audio, DOM overlays, Vite
 - **Runtime dependencies:** none
-- **Version:** 1.1.1
+- **Version:** 1.1.2
 
 ## Features
 
@@ -38,7 +38,7 @@ npm run build     # type-check + production build into dist/index.html
 npm run preview   # serve dist/ at http://localhost:4173
 ```
 
-**Play the built game:** after `npm run build`, `dist/index.html` is one self-contained file - all JavaScript and CSS are inlined, so you can **double-click it to open directly from disk** (`file://`), run `npm run preview`, or upload that single file to any static host or subdirectory. Double-clicking the repository-root `index.html` also works after a build: when opened from disk it automatically forwards to `dist/index.html`. For source development use `npm run dev` (the page shows a help message if scripts cannot run).
+**Play the built game:** after `npm run build`, `dist/index.html` is one self-contained file - all JavaScript and CSS are inlined, so you can **double-click it to open directly from disk** (`file://`), run `npm run preview`, or upload that single file to any static host or subdirectory. Double-clicking the repository-root `index.html` also works after a build: when opened from disk it automatically forwards to `dist/index.html`, and when a hosted copy is served over HTTP it forwards to `./dist/index.html` if that built file is present. For source development use `npm run dev` (the page shows a help message if scripts cannot run).
 
 ## Controls
 
@@ -176,16 +176,17 @@ npm audit            # 0 vulnerabilities at release
 ## Deployment
 
 1. `npm ci && npm run build`.
-2. Upload the single `dist/index.html` file to any static host or subdirectory; it also runs directly from disk.
-3. Serve over HTTPS and send the recommended security headers from [SECURITY.md](SECURITY.md). In particular, `frame-ancestors` cannot be enforced from the meta tag and should be added to the HTTP `Content-Security-Policy` header on the host. If you send a full CSP header, include the build's script hash (or send only `frame-ancestors` and let the meta tag enforce the rest).
+2. Publish `dist/index.html` as the site root (rename it to `index.html` if your host requires it), or set your host's build command to `npm run build` and its publish/output directory to `dist`. Do **not** point a static host at the repository root on its own: that serves the Vite source entry, which needs `npm run dev` and stays on the loading panel. If the whole repository (including `dist/`) is uploaded, the root entry now forwards to `./dist/index.html` automatically.
+3. For GitHub Pages, the included `.github/workflows/pages.yml` builds and deploys `dist/` on every push to `main`; set **Settings → Pages → Source** to **GitHub Actions**. The site is then served from `https://<owner>.github.io/<repo>/`.
+4. Serve over HTTPS and send the recommended security headers from [SECURITY.md](SECURITY.md). In particular, `frame-ancestors` cannot be enforced from the meta tag and should be added to the HTTP `Content-Security-Policy` header on the host. If you send a full CSP header, include the build's script hash (or send only `frame-ancestors` and let the meta tag enforce the rest).
 
 All data is local to the browser profile; there is no backend, account system, telemetry or external request at runtime.
 
 ## Roadmap
 
-**Shipped through 1.1.1:** the full NETHERFORGE table, The Null Vault bonus stage, The Hollow Star boss and cycle scaling, Forge Multiball, skill shot and hidden cache, combo/multiplier and end-of-ball bank scoring, ball save and tilt, keyboard and controller play with remapping and a live pad monitor, procedural art and audio, accessibility options, persistence, leaderboard, tests and documentation. Version 1.0.1 added a standalone single-file build (playable straight from disk) and fixed mid-size and compact layout issues; 1.0.2 makes the repository-root `index.html` forward to the built game when opened from disk. Version 1.1.0 adds roaming Pyre and Veil Imps, mirrors the lower playfield about x = 227 with equal left/right and inter-bumper gaps, and fixes the perpetual Pyre Bumper and sling-volley bounce loops. Version 1.1.1 lowers the Null Vault flipper pivots below the outlane funnel lips so bonus outlane balls drain cleanly instead of lodging behind the flippers.
+**Shipped through 1.1.2:** the full NETHERFORGE table, The Null Vault bonus stage, The Hollow Star boss and cycle scaling, Forge Multiball, skill shot and hidden cache, combo/multiplier and end-of-ball bank scoring, ball save and tilt, keyboard and controller play with remapping and a live pad monitor, procedural art and audio, accessibility options, persistence, leaderboard, tests and documentation. Version 1.0.1 added a standalone single-file build (playable straight from disk) and fixed mid-size and compact layout issues; 1.0.2 makes the repository-root `index.html` forward to the built game when opened from disk. Version 1.1.0 adds roaming Pyre and Veil Imps, mirrors the lower playfield about x = 227 with equal left/right and inter-bumper gaps, and fixes the perpetual Pyre Bumper and sling-volley bounce loops. Version 1.1.1 lowers the Null Vault flipper pivots below the outlane funnel lips so bonus outlane balls drain cleanly instead of lodging behind the flippers. Version 1.1.2 makes the repository-root entry forward to the built game over HTTP when `dist/index.html` is present, so whole-repository static deployments no longer stall on the source loading panel.
 
-**Planned / under consideration after 1.1.1** (not commitments and not in the current build):
+**Planned / under consideration after 1.1.2** (not commitments and not in the current build):
 
 - Touch-friendly on-screen flipper zones for phone play.
 - Additional tables or selectable Seeker rule sets.

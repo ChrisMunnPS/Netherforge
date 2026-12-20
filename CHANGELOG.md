@@ -8,6 +8,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) 
 
 Nothing yet.
 
+## 1.1.2 - 2026-12-20
+
+### Fixed
+
+- **Hosted copies no longer stall on the loading panel when the repository root is served.** The source `index.html` now probes for `./dist/index.html` over HTTP and forwards to it when the built file is present, in addition to the existing `file://` forward. Deploying the whole repository (including `dist/`) now reaches the game instead of leaving the Vite source entry on screen. The probe is same-origin and only string-checks the response; it never injects fetched HTML. The loading fallback now tells deployers to publish `dist/index.html` rather than the source entry. Vite dev on localhost or port 5173 is unchanged.
+- **GitHub Pages deployment.** `.github/workflows/pages.yml` installs, verifies and builds the game, then deploys the single-file `dist/` output to GitHub Pages on every push to `main` (or manual dispatch).
+
+### Changed
+
+- Version bumped to **1.1.2 "Imps" hosting patch**. Unit suite remains **167 tests across 8 files**.
+
 ## 1.1.1 - 2026-12-20
 
 ### Fixed
